@@ -1,219 +1,158 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
-import { useAuth } from '@/context/AuthContext';
-import toast from 'react-hot-toast';
-import { Users, Utensils, Calendar, MapPin, ArrowLeft } from 'lucide-react';
+import { Search, Filter, X, ChevronLeft, ChevronRight } from 'lucide-react';
 
-export default function PackageDetailsPage() {
-  const { id } = useParams();
-  const router = useRouter();
-  const { user } = useAuth();
-  const [pkg, setPkg] = useState(null);
+export default function PackagesPage() {
+  const [packages, setPackages] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [booking, setBooking] = useState({
-    eventDate: '', eventLocation: '', eventType: 'Wedding', guestCount: '', specialInstructions: ''
-  });
-  const [submitting, setSubmitting] = useState(false);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [sort, setSort] = useState('');
+
+  const fetchPackages = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (search) params.set('search', search);
+      if (category) params.set('category', category);
+      if (minPrice) params.set('minPrice', minPrice);
+      if (maxPrice) params.set('maxPrice', maxPrice);
+      if (sort) params.set('sort', sort);
+      params.set('page', page);
+      params.set('limit', 9);
+
+      const res = await api.get(`/packages?${params.toString()}`);
+      setPackages(res.data.packages || []);
+      setTotal(res.data.total || 0);
+      setTotalPages(res.data.totalPages || 1);
+    } catch {
+      setPackages([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [search, category, minPrice, maxPrice, sort, page]);
 
   useEffect(() => {
-    api.get(`/packages/${id}`)
-      .then(res => setPkg(res.data))
-      .catch(() => toast.error('Package not found'))
-      .finally(() => setLoading(false));
-  }, [id]);
+    fetchPackages();
+  }, [fetchPackages]);
 
-  const handleBook = async (e) => {
-    e.preventDefault();
-    if (!user) {
-      toast.error('Please login to book');
-      router.push('/login');
-      return;
-    }
-    if (user.role !== 'customer') {
-      toast.error('Only customers can book packages');
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await api.post('/bookings', { ...booking, packageId: id });
-      toast.success('Booking request submitted!');
-      router.push('/dashboard/customer/bookings');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Booking failed');
-    } finally {
-      setSubmitting(false);
-    }
+  const clearFilters = () => {
+    setSearch(''); setCategory(''); setMinPrice(''); setMaxPrice(''); setSort(''); setPage(1);
   };
 
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center"><div className="w-12 h-12 border-4 border-orange-600 border-t-transparent rounded-full animate-spin"></div></div>;
-  }
-
-  if (!pkg) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center">
-        <p className="text-xl text-gray-600 mb-4">Package not found</p>
-        <Link href="/packages" className="text-orange-600 font-semibold">← Back to Packages</Link>
-      </div>
-    );
-  }
-
-  const total = pkg.pricePerPerson * (Number(booking.guestCount) || 0);
+  const hasFilters = search || category || minPrice || maxPrice || sort;
 
   return (
     <div className="min-h-screen bg-gray-50 py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <Link href="/packages" className="inline-flex items-center gap-1 text-orange-600 font-medium mb-6 hover:underline">
-          <ArrowLeft size={18} /> Back to Packages
-        </Link>
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">All Catering Packages</h1>
+          <p className="text-gray-600">Browse {total} available packages</p>
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left: Details */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100">
-              <img src={pkg.image} alt={pkg.name} className="w-full h-80 object-cover" />
-              <div className="p-6">
-                <span className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-full">{pkg.category}</span>
-                <h1 className="text-3xl font-bold text-gray-900 mt-3">{pkg.name}</h1>
-                <p className="text-gray-600 mt-2">{pkg.description}</p>
-
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6">
-                  <div className="bg-orange-50 rounded-lg p-4">
-                    <p className="text-sm text-gray-500">Price / Person</p>
-                    <p className="text-2xl font-bold text-orange-600">৳{pkg.pricePerPerson}</p>
-                  </div>
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <p className="text-sm text-gray-500">Min Guests</p>
-                    <p className="text-2xl font-bold text-gray-900">{pkg.minGuests}</p>
-                  </div>
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <p className="text-sm text-gray-500">Menu Items</p>
-                    <p className="text-2xl font-bold text-gray-900">{pkg.menuItems?.length || 0}</p>
-                  </div>
-                </div>
-
-                {pkg.additionalInfo && (
-                  <div className="mt-6">
-                    <h3 className="font-semibold text-gray-900 mb-2">Additional Information</h3>
-                    <p className="text-gray-600 text-sm">{pkg.additionalInfo}</p>
-                  </div>
-                )}
-              </div>
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+            <div className="relative md:col-span-2">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+              <input type="text" placeholder="Search packages..." value={search}
+                onChange={e => { setSearch(e.target.value); setPage(1); }}
+                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-gray-900" />
             </div>
-
-            {/* Menu Items */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-              <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-                <Utensils size={22} className="text-orange-600" /> Included Menu Items
-              </h2>
-              {pkg.menuItems?.length === 0 ? (
-                <p className="text-gray-500">No menu items listed</p>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {pkg.menuItems?.map((item, i) => (
-                    <div key={i} className="flex gap-3 border border-gray-100 rounded-lg p-3">
-                      {item.image ? (
-                        <img src={item.image} alt={item.name} className="w-20 h-20 rounded-lg object-cover" />
-                      ) : (
-                        <div className="w-20 h-20 rounded-lg bg-orange-50 flex items-center justify-center text-2xl">🍲</div>
-                      )}
-                      <div>
-                        <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded">{item.foodCategory}</span>
-                        <h4 className="font-semibold text-gray-900 mt-1">{item.name}</h4>
-                        <p className="text-sm text-gray-500">{item.description}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Manager Info */}
-            {pkg.manager && (
-              <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">Catering Business</h2>
-                <div className="flex items-center gap-4">
-                  {pkg.manager.businessImage ? (
-                    <img src={pkg.manager.businessImage} alt={pkg.manager.businessName} className="w-16 h-16 rounded-full object-cover" />
-                  ) : (
-                    <div className="w-16 h-16 rounded-full bg-orange-100 flex items-center justify-center text-2xl font-bold text-orange-600">
-                      {pkg.manager.businessName?.charAt(0) || 'C'}
-                    </div>
-                  )}
-                  <div>
-                    <h3 className="font-semibold text-gray-900">{pkg.manager.businessName || pkg.manager.name}</h3>
-                    <p className="text-sm text-gray-500">{pkg.manager.email}</p>
-                    {pkg.manager.phone && <p className="text-sm text-gray-500">{pkg.manager.phone}</p>}
-                  </div>
-                </div>
-              </div>
+            <select value={category} onChange={e => { setCategory(e.target.value); setPage(1); }}
+              className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-gray-900">
+              <option value="">All Categories</option>
+              <option value="Wedding Catering">Wedding Catering</option>
+              <option value="Corporate Catering">Corporate Catering</option>
+              <option value="Birthday Catering">Birthday Catering</option>
+              <option value="Outdoor Catering">Outdoor Catering</option>
+              <option value="Family Gathering">Family Gathering</option>
+            </select>
+            <input type="number" placeholder="Min Price" value={minPrice}
+              onChange={e => { setMinPrice(e.target.value); setPage(1); }}
+              className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-gray-900" />
+            <input type="number" placeholder="Max Price" value={maxPrice}
+              onChange={e => { setMaxPrice(e.target.value); setPage(1); }}
+              className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-gray-900" />
+          </div>
+          <div className="flex flex-wrap items-center gap-3 mt-3">
+            <select value={sort} onChange={e => { setSort(e.target.value); setPage(1); }}
+              className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-gray-900">
+              <option value="">Sort By</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
+            {hasFilters && (
+              <button onClick={clearFilters}
+                className="flex items-center gap-1 px-3 py-2 text-red-600 bg-red-50 rounded-lg hover:bg-red-100 text-sm font-medium">
+                <X size={16} /> Clear Filters
+              </button>
             )}
           </div>
-
-          {/* Right: Booking Form */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 sticky top-24">
-              <h2 className="text-xl font-bold text-gray-900 mb-4">Book This Package</h2>
-              <form onSubmit={handleBook} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Event Type</label>
-                  <select value={booking.eventType} onChange={e => setBooking({ ...booking, eventType: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-gray-900">
-                    <option>Wedding</option><option>Corporate</option><option>Birthday</option>
-                    <option>Outdoor</option><option>Family Gathering</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Event Date</label>
-                  <input type="date" required value={booking.eventDate}
-                    onChange={e => setBooking({ ...booking, eventDate: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-gray-900" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Event Location</label>
-                  <input type="text" required placeholder="Dhaka, Bangladesh" value={booking.eventLocation}
-                    onChange={e => setBooking({ ...booking, eventLocation: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-gray-900" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Number of Guests</label>
-                  <input type="number" required min={pkg.minGuests} value={booking.guestCount}
-                    onChange={e => setBooking({ ...booking, guestCount: e.target.value })}
-                    placeholder={`Minimum ${pkg.minGuests}`}
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-gray-900" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Special Instructions</label>
-                  <textarea rows={3} value={booking.specialInstructions}
-                    onChange={e => setBooking({ ...booking, specialInstructions: e.target.value })}
-                    placeholder="Any special requirements..."
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500 outline-none text-gray-900" />
-                </div>
-
-                {booking.guestCount && (
-                  <div className="bg-orange-50 rounded-lg p-3">
-                    <div className="flex justify-between text-sm text-gray-600">
-                      <span>৳{pkg.pricePerPerson} × {booking.guestCount} guests</span>
-                    </div>
-                    <div className="flex justify-between items-center mt-1">
-                      <span className="font-semibold text-gray-900">Total</span>
-                      <span className="text-2xl font-bold text-orange-600">৳{total.toLocaleString()}</span>
-                    </div>
-                  </div>
-                )}
-
-                <button type="submit" disabled={submitting}
-                  className="w-full py-3 bg-orange-600 text-white font-semibold rounded-lg hover:bg-orange-700 transition disabled:opacity-60">
-                  {submitting ? 'Submitting...' : 'Submit Booking Request'}
-                </button>
-                <p className="text-xs text-gray-500 text-center">Pay after service completion. No advance payment required.</p>
-              </form>
-            </div>
-          </div>
         </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map(i => (
+              <div key={i} className="bg-white rounded-xl h-96 animate-pulse border border-gray-100"></div>
+            ))}
+          </div>
+        ) : packages.length === 0 ? (
+          <div className="text-center py-20 bg-white rounded-xl border border-gray-100">
+            <Filter size={48} className="mx-auto text-gray-300 mb-4" />
+            <p className="text-gray-500 text-lg mb-2">No packages found</p>
+            <p className="text-sm text-gray-400">Try adjusting your filters</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {packages.map((pkg) => (
+              <div key={pkg._id} className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-gray-100 flex flex-col">
+                <img src={pkg.image} alt={pkg.name} className="w-full h-48 object-cover" />
+                <div className="p-5 flex-1 flex flex-col">
+                  <span className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-full self-start">{pkg.category}</span>
+                  <h3 className="font-semibold text-lg text-gray-900 mt-2">{pkg.name}</h3>
+                  <p className="text-sm text-gray-500 line-clamp-2 mt-1 flex-1">{pkg.description}</p>
+                  <div className="flex items-center justify-between mt-4">
+                    <div>
+                      <span className="text-xl font-bold text-orange-600">৳{pkg.pricePerPerson}</span>
+                      <span className="text-sm text-gray-500">/person</span>
+                    </div>
+                    <span className="text-xs text-gray-400">Min {pkg.minGuests} guests</span>
+                  </div>
+                  <Link href={`/packages/${pkg._id}`}
+                    className="block mt-4 text-center px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition text-sm font-medium">
+                    View Details
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 mt-10">
+            <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+              className="p-2 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50">
+              <ChevronLeft size={18} />
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+              <button key={p} onClick={() => setPage(p)}
+                className={`w-10 h-10 rounded-lg font-medium ${page === p ? 'bg-orange-600 text-white' : 'border border-gray-200 hover:bg-gray-50 text-gray-700'}`}>
+                {p}
+              </button>
+            ))}
+            <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
+              className="p-2 rounded-lg border border-gray-200 disabled:opacity-40 hover:bg-gray-50">
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

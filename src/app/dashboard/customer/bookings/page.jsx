@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
@@ -8,15 +8,21 @@ export default function CustomerBookingsPage() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchBookings = () => {
+  const fetchBookings = useCallback(async () => {
     setLoading(true);
-    api.get('/bookings/my')
-      .then(res => setBookings(res.data || []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  };
+    try {
+      const res = await api.get('/bookings/my');
+      setBookings(res.data || []);
+    } catch {
+      setBookings([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  useEffect(() => { fetchBookings(); }, []);
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
 
   const handleCancel = async (id) => {
     if (!confirm('Cancel this booking?')) return;
