@@ -2,10 +2,10 @@
 import { useAuth } from '@/context/AuthContext';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { LayoutDashboard, Package, Calendar, CreditCard, User, Menu, X, ClipboardList } from 'lucide-react';
 
-export default function ManagerDashboardLayout({ children }) {
+function ManagerLayoutContent({ children }) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -69,5 +69,17 @@ export default function ManagerDashboardLayout({ children }) {
         <main className="flex-1 p-6">{children}</main>
       </div>
     </div>
+  );
+}
+
+export default function ManagerDashboardLayout({ children }) {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-12 h-12 border-4 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    }>
+      <ManagerLayoutContent>{children}</ManagerLayoutContent>
+    </Suspense>
   );
 }

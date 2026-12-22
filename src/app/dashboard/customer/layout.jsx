@@ -2,10 +2,10 @@
 import { useAuth } from '@/context/AuthContext';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { LayoutDashboard, Package, Calendar, User, LogOut, Menu, X } from 'lucide-react';
+import { useEffect, useState, Suspense } from 'react';
+import { LayoutDashboard, Package, Calendar, User, Menu, X } from 'lucide-react';
 
-export default function CustomerDashboardLayout({ children }) {
+function CustomerLayoutContent({ children }) {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -29,7 +29,6 @@ export default function CustomerDashboardLayout({ children }) {
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
       <aside className={`fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-100 transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform`}>
         <div className="p-6">
           <Link href="/" className="flex items-center gap-2 mb-8">
@@ -47,10 +46,8 @@ export default function CustomerDashboardLayout({ children }) {
         </div>
       </aside>
 
-      {/* Overlay */}
       {sidebarOpen && <div className="fixed inset-0 bg-black/40 z-30 lg:hidden" onClick={() => setSidebarOpen(false)}></div>}
 
-      {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-20">
           <button className="lg:hidden p-2" onClick={() => setSidebarOpen(!sidebarOpen)}>
@@ -70,5 +67,17 @@ export default function CustomerDashboardLayout({ children }) {
         <main className="flex-1 p-6">{children}</main>
       </div>
     </div>
+  );
+}
+
+export default function CustomerDashboardLayout({ children }) {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-12 h-12 border-4 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    }>
+      <CustomerLayoutContent>{children}</CustomerLayoutContent>
+    </Suspense>
   );
 }
