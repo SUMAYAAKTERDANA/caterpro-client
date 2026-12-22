@@ -5,10 +5,23 @@ import Link from 'next/link';
 import { useEffect, useState, Suspense } from 'react';
 import { LayoutDashboard, Package, Calendar, User, Menu, X } from 'lucide-react';
 
-function CustomerLayoutContent({ children }) {
-  const { user, loading, logout } = useAuth();
-  const router = useRouter();
+function SidebarNav({ links, onLinkClick }) {
   const pathname = usePathname();
+  return (
+    <nav className="space-y-1">
+      {links.map(link => (
+        <Link key={link.href} href={link.href} onClick={onLinkClick}
+          className={`flex items-center gap-3 px-4 py-3 rounded-lg transition ${pathname === link.href ? 'bg-orange-600 text-white' : 'text-gray-700 hover:bg-orange-50'}`}>
+          {link.icon} {link.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function CustomerLayoutContent({ children }) {
+  const { user, loading } = useAuth();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -35,14 +48,9 @@ function CustomerLayoutContent({ children }) {
             <span className="text-2xl">🍽️</span>
             <span className="text-xl font-bold text-orange-600">CaterPro</span>
           </Link>
-          <nav className="space-y-1">
-            {links.map(link => (
-              <Link key={link.href} href={link.href} onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition ${pathname === link.href ? 'bg-orange-600 text-white' : 'text-gray-700 hover:bg-orange-50'}`}>
-                {link.icon} {link.label}
-              </Link>
-            ))}
-          </nav>
+          <Suspense fallback={<div className="h-12 bg-gray-100 rounded-lg animate-pulse" />}>
+            <SidebarNav links={links} onLinkClick={() => setSidebarOpen(false)} />
+          </Suspense>
         </div>
       </aside>
 
@@ -72,11 +80,7 @@ function CustomerLayoutContent({ children }) {
 
 export default function CustomerDashboardLayout({ children }) {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    }>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="w-12 h-12 border-4 border-orange-600 border-t-transparent rounded-full animate-spin"></div></div>}>
       <CustomerLayoutContent>{children}</CustomerLayoutContent>
     </Suspense>
   );
