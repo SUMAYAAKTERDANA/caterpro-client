@@ -44,3 +44,5 @@ Create `.env.local` in the root:
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:5000/api
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_xxxxxxxxxxxx
+
+<!-- deploy trigger -->
