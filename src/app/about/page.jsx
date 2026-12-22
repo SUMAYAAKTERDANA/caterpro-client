@@ -4,7 +4,7 @@ import { Utensils, Users, Shield, Heart } from 'lucide-react';
 export default function AboutPage() {
   return (
     <PublicLayout>
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 to-amber-50">
+      <div className="min-h-screen bg-linear-to-br from-orange-50 to-amber-50">
         <div className="max-w-5xl mx-auto px-4 py-16">
           <div className="text-center mb-12">
             <h1 className="text-4xl font-bold text-gray-900 mb-3">About CaterPro</h1>
