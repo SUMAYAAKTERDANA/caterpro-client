@@ -30,7 +30,7 @@ export default function AdminBookingsPage() {
 
       <div className="bg-white rounded-xl p-4 mb-6 flex flex-wrap gap-3 border border-gray-100">
         <input type="text" placeholder="Search customer name..." value={customerName} onChange={e => setCustomerName(e.target.value)}
-          className="px-3 py-2 border border-gray-200 rounded-lg text-sm text-gray-900 flex-1 min-w-[200px]" />
+          className="px-3 py-2 border border-gray-200 rounded-lg text-sm text-gray-900 flex-1 min-w-50" />
         <select value={bookingStatus} onChange={e => setBookingStatus(e.target.value)} className="px-3 py-2 border border-gray-200 rounded-lg text-sm text-gray-900">
           <option value="">All Statuses</option>
           <option>Pending</option><option>Confirmed</option><option>Preparation</option>
