@@ -5,10 +5,23 @@ import Link from 'next/link';
 import { useEffect, useState, Suspense } from 'react';
 import { LayoutDashboard, Package, Calendar, CreditCard, User, Menu, X, ClipboardList } from 'lucide-react';
 
+function SidebarNav({ links, onLinkClick }) {
+  const pathname = usePathname();
+  return (
+    <nav className="space-y-1">
+      {links.map(link => (
+        <Link key={link.href} href={link.href} onClick={onLinkClick}
+          className={`flex items-center gap-3 px-4 py-3 rounded-lg transition text-sm ${pathname === link.href ? 'bg-orange-600 text-white' : 'text-gray-700 hover:bg-orange-50'}`}>
+          {link.icon} {link.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 function ManagerLayoutContent({ children }) {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -37,14 +50,9 @@ function ManagerLayoutContent({ children }) {
             <span className="text-2xl">🍽️</span>
             <span className="text-xl font-bold text-orange-600">CaterPro</span>
           </Link>
-          <nav className="space-y-1">
-            {links.map(link => (
-              <Link key={link.href} href={link.href} onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition text-sm ${pathname === link.href ? 'bg-orange-600 text-white' : 'text-gray-700 hover:bg-orange-50'}`}>
-                {link.icon} {link.label}
-              </Link>
-            ))}
-          </nav>
+          <Suspense fallback={<div className="h-12 bg-gray-100 rounded-lg animate-pulse" />}>
+            <SidebarNav links={links} onLinkClick={() => setSidebarOpen(false)} />
+          </Suspense>
         </div>
       </aside>
 

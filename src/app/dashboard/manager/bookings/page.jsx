@@ -1,96 +1,94 @@
 'use client';
-import { useEffect, useState, Suspense } from 'react';
-import { useParams } from 'next/navigation';
+import { useEffect, useState, useCallback } from 'react';
 import api from '@/lib/api';
+import toast from 'react-hot-toast';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
 
-function ManagerBookingDetailContent() {
-  const { id } = useParams();
-  const [booking, setBooking] = useState(null);
+export default function ManagerBookingsPage() {
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('all');
+
+  const fetchBookings = useCallback(async () => {
+    try {
+      const res = await api.get('/bookings/manager');
+      setBookings(res.data || []);
+    } catch (err) {
+      console.error('Booking fetch error:', err);
+      setBookings([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (!id) return;
-    api.get(`/bookings/${id}`)
-      .then(r => setBooking(r.data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [id]);
+    fetchBookings();
+  }, [fetchBookings]);
+
+  const updateStatus = async (id, status) => {
+    try {
+      await api.patch(`/bookings/${id}/status`, { status });
+      toast.success(`Booking ${status}`);
+      fetchBookings();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed');
+    }
+  };
+
+  const filtered = filter === 'all' ? bookings : bookings.filter(b => b.bookingStatus === filter);
 
   if (loading) return (
-    <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="w-12 h-12 border-4 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
+    <div className="animate-pulse space-y-3">
+      {[1, 2, 3].map(i => <div key={i} className="h-28 bg-white rounded-xl"></div>)}
     </div>
   );
-  if (!booking) return <div className="text-center py-20 text-gray-500">Booking not found</div>;
 
   return (
-    <div className="space-y-6">
-      <Link href="/dashboard/manager/bookings" className="inline-flex items-center gap-1 text-orange-600 font-medium hover:underline">
-        <ArrowLeft size={18} /> Back
-      </Link>
-      <h1 className="text-2xl font-bold text-gray-900">Booking Details</h1>
+    <div>
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">Booking Requests</h1>
 
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-        <h2 className="text-lg font-bold text-gray-900 mb-4">Customer & Event</h2>
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div><span className="text-gray-500">Customer:</span> <span className="font-medium text-gray-900">{booking.customer?.name}</span></div>
-          <div><span className="text-gray-500">Email:</span> <span className="font-medium text-gray-900">{booking.customer?.email}</span></div>
-          <div><span className="text-gray-500">Event Type:</span> <span className="font-medium text-gray-900">{booking.eventType}</span></div>
-          <div><span className="text-gray-500">Event Date:</span> <span className="font-medium text-gray-900">{new Date(booking.eventDate).toLocaleDateString()}</span></div>
-          <div><span className="text-gray-500">Location:</span> <span className="font-medium text-gray-900">{booking.eventLocation}</span></div>
-          <div><span className="text-gray-500">Guests:</span> <span className="font-medium text-gray-900">{booking.guestCount}</span></div>
-        </div>
-        {booking.specialInstructions && (
-          <div className="mt-4 p-3 bg-yellow-50 rounded-lg">
-            <p className="text-sm text-gray-700"><strong>Special:</strong> {booking.specialInstructions}</p>
-          </div>
-        )}
+      <div className="flex gap-2 mb-6 flex-wrap">
+        {['all', 'Pending', 'Confirmed', 'Rejected'].map(f => (
+          <button key={f} onClick={() => setFilter(f)}
+            className={`px-4 py-2 rounded-lg text-sm font-medium ${filter === f ? 'bg-orange-600 text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'}`}>
+            {f === 'all' ? 'All' : f}
+          </button>
+        ))}
       </div>
 
-      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-        <h2 className="text-lg font-bold text-gray-900 mb-4">Package & Pricing</h2>
-        <p className="text-gray-900 font-medium">{booking.packageName}</p>
-        <p className="text-sm text-gray-500 mt-1">
-          ৳{booking.pricePerPerson} × {booking.guestCount} = <span className="font-bold text-orange-600">৳{booking.totalAmount?.toLocaleString()}</span>
-        </p>
-        <div className="flex gap-2 mt-4">
-          <span className="px-3 py-1 bg-gray-100 rounded-full text-sm">{booking.bookingStatus}</span>
-          <span className={`px-3 py-1 rounded-full text-sm ${booking.paymentStatus === 'Paid' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
-            {booking.paymentStatus}
-          </span>
-        </div>
-      </div>
-
-      {booking.package?.menuItems?.length > 0 && (
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">Included Menu</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {booking.package.menuItems.map((m, i) => (
-              <div key={i} className="flex gap-3 bg-gray-50 rounded-lg p-3">
-                <span className="text-xl">🍲</span>
-                <div>
-                  <p className="font-medium text-gray-900">{m.name}</p>
-                  <p className="text-xs text-gray-500">{m.foodCategory}</p>
+      {filtered.length === 0 ? (
+        <div className="bg-white rounded-xl p-12 text-center text-gray-500">No bookings found</div>
+      ) : (
+        <div className="space-y-4">
+          {filtered.map(b => (
+            <div key={b._id} className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+              <div className="flex flex-col md:flex-row justify-between gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-2">
+                    <h3 className="font-semibold text-gray-900">{b.packageName}</h3>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${b.bookingStatus === 'Completed' ? 'bg-green-100 text-green-700' : b.bookingStatus === 'Pending' ? 'bg-yellow-100 text-yellow-700' : b.bookingStatus === 'Rejected' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`}>{b.bookingStatus}</span>
+                  </div>
+                  <p className="text-sm text-gray-600">Customer: <span className="font-medium">{b.customer?.name}</span> ({b.customer?.email})</p>
+                  <p className="text-sm text-gray-600">Event: {b.eventType} • {new Date(b.eventDate).toLocaleDateString()} • {b.eventLocation}</p>
+                  <p className="text-sm text-gray-600">Guests: {b.guestCount} • Total: <span className="font-semibold text-orange-600">৳{b.totalAmount?.toLocaleString()}</span></p>
+                  {b.specialInstructions && <p className="text-xs text-gray-500 mt-1">Note: {b.specialInstructions}</p>}
+                </div>
+                <div className="flex flex-col gap-2 min-w-[140px]">
+                  {b._id && (
+                    <Link href={`/dashboard/manager/bookings/${b._id}`} className="text-center px-4 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200">View Details</Link>
+                  )}
+                  {b.bookingStatus === 'Pending' && (
+                    <>
+                      <button onClick={() => updateStatus(b._id, 'Confirmed')} className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700">Accept</button>
+                      <button onClick={() => updateStatus(b._id, 'Rejected')} className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700">Reject</button>
+                    </>
+                  )}
                 </div>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       )}
     </div>
-  );
-}
-
-export default function ManagerBookingDetail() {
-  return (
-    <Suspense fallback={
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    }>
-      <ManagerBookingDetailContent />
-    </Suspense>
   );
 }
