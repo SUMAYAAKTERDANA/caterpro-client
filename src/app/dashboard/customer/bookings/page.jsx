@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 import BookingsClient from './BookingsClient';
 
-export const instant = false;
 
 export default function CustomerBookingsPage() {
   return (
@@ -14,3 +13,4 @@ export default function CustomerBookingsPage() {
     </Suspense>
   );
 }
+

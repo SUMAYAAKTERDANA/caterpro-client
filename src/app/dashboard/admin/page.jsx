@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 import AdminDashboardClient from './DashboardClient';
 
-export const instant = false;
 
 export default function AdminDashboardPage() {
   return (
@@ -15,3 +14,4 @@ export default function AdminDashboardPage() {
     </Suspense>
   );
 }
+

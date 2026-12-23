@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 import PackagesClient from './PackagesClient';
 
-export const instant = false;
 
 export default function ManagerPackagesPage() {
   return (
@@ -14,3 +13,4 @@ export default function ManagerPackagesPage() {
     </Suspense>
   );
 }
+
