@@ -4,8 +4,8 @@
 CaterPro is an online catering service management platform that connects customers with professional catering businesses. Customers can explore catering packages, request catering services, and manage bookings. Catering businesses can manage packages, menus, bookings, and payments through dedicated dashboards.
 
 ## Live URL
-- **Frontend:** https://caterpro-client.vercel.app
-- **Backend:** https://caterpro-server.onrender.com
+- **Frontend:**https://caterpro-client-maqe.vercel.app
+- **Backend:**https://caterpro-server-nyqf.onrender.com
 
 ## Key Features
 - 🔐 Authentication with JWT & Role-Based Access Control (Admin, Manager, Customer)
